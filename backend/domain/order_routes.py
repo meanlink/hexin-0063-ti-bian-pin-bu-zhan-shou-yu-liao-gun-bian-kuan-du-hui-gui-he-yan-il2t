@@ -20,6 +20,12 @@ def detail(item: int,_=Depends(allow())):
         return orders.detail(conn,item)
 
 
+@router.post("/{item}/recalculate",status_code=202)
+def recalculate(item: int,user=Depends(allow("operator"))):
+    with transaction() as conn:
+        return orders.requeue(conn,item,user["id"])
+
+
 @router.post("/{item}/cut-check")
 def test_cut(item: int,body: CheckIn,user=Depends(allow("operator"))):
     with transaction() as conn:

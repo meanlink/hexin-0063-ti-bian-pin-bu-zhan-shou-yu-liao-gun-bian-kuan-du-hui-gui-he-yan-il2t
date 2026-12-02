@@ -5,10 +5,15 @@ from domain.features import vector
 
 
 def fit(rows):
-    stations=sorted({row["station_code"] for row in rows})
+    """REML random-intercept fit grouped by physical head rather than station code.
+
+    A trial keeps its recorded station for the audit trail, but the random effect is
+    the head's own bias; after a swap the same head must carry its offset with it.
+    """
+    groups_by_head=sorted({row["head_code"] for row in rows})
     x=np.asarray([vector(r["raw_mm"],r["feed_mm"],r["bias_cut"]) for r in rows])
     y=np.asarray([r["final_mm"] for r in rows])
-    groups=[np.asarray([r["station_code"] == code for r in rows]) for code in stations]
+    groups=[np.asarray([r["head_code"] == code for r in rows]) for code in groups_by_head]
     if min(np.count_nonzero(g) for g in groups)<12 or np.linalg.matrix_rank(x)<x.shape[1]:
         raise ValueError("mixed_effect_calibration_lacks_independent_width_trials")
 
@@ -34,4 +39,4 @@ def fit(rows):
     objective,beta,random,error_variance,ratio=solve(search.x)
     if not search.success or not np.isfinite(objective):
         raise ValueError("mixed_effect_fit_did_not_converge")
-    return beta,dict(zip(stations,random,strict=True)),error_variance,error_variance*ratio
+    return beta,dict(zip(groups_by_head,random,strict=True)),error_variance,error_variance*ratio

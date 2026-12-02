@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
@@ -24,3 +25,21 @@ class CheckIn(BaseModel):
 class ReleaseIn(BaseModel):
     ticket: Code
     length_cm: int=Field(gt=0,le=2000)
+
+
+class HeadSwapIn(BaseModel):
+    station_a: Code
+    station_b: Code
+
+
+class TrialIn(BaseModel):
+    trial_ref: Code
+    station_code: Code
+    raw_mm: float=Field(ge=12,le=45,allow_inf_nan=False)
+    feed_mm: float=Field(ge=2,le=9,allow_inf_nan=False)
+    bias_cut: bool
+    final_mm: float=Field(ge=2,le=45,allow_inf_nan=False)
+    # Present for a backfilled trial: the head is the one that was mounted when the
+    # seam was actually sewn. Omit it for archive trials, which belong to the head
+    # that was originally installed on the station.
+    seamed_at: datetime | None=None
